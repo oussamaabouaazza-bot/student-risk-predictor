@@ -886,3 +886,5 @@ body.is-locked { overflow: hidden; }
     transition-duration: 0.001ms !important;
   }
 }
+
+#studentForm { flex: 1; min-height: 0; display: flex; flex-direction: column; }
