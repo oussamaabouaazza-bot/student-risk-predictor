@@ -9,6 +9,9 @@ from fastapi.testclient import TestClient
 from app import main
 from app.database import Base, engine
 
+# the real implementation, captured before the fixture replaces it with a fake
+REAL_CALL_ML = main.call_ml
+
 FEATURES = {"age": 17, "Medu": 2, "Fedu": 2, "traveltime": 1, "studytime": 2, "failures": 0,
             "famrel": 4, "freetime": 3, "goout": 3, "Dalc": 1, "Walc": 1, "health": 3,
             "absences": 4, "G1": 10, "G2": 11, "schoolsup": 0, "famsup": 1, "paid": 0,
@@ -96,9 +99,11 @@ def test_predict_unknown_student_returns_404(client):
 def test_ml_service_down_returns_502(client, monkeypatch):
     sid = client.post("/students", json=STUDENT).json()["id"]
 
-    def boom(features):
+    def boom(*args, **kwargs):
         raise requests.RequestException("connection refused")
 
+    # put the real call_ml back (the fixture swapped it out), then break requests
+    monkeypatch.setattr(main, "call_ml", REAL_CALL_ML)
     monkeypatch.setattr(requests, "post", boom)
     r = client.post(f"/students/{sid}/predict")
     assert r.status_code == 502
