@@ -1,11 +1,24 @@
+# ---- Python (backend and ML service, owned by other members) ----
 __pycache__/
+*.py[cod]
 *.pyc
-.env
-venv/
-.venv/
-*.db
 .pytest_cache/
-.idea/
+.venv/
+venv/
+
+# ---- Environment and local data ----
+.env
+*.db
+*.sqlite3
+
+# ---- Editors and OS ----
 .vscode/
-node_modules/
+.idea/
 .DS_Store
+Thumbs.db
+
+# ---- Node tooling (not used by this project) ----
+node_modules/
+
+# The trained model is a build input for the ML image, so ml/model/model.joblib
+# and ml/model/metrics.json must stay tracked. Do not add a rule that ignores them.
