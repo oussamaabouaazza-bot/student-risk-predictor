@@ -926,3 +926,50 @@ body.is-locked { overflow: hidden; }
 
 .meter-fill, .metric-bar span { transition: width 0.6s ease-out; }
 .modal-card { animation: fade-up 0.2s ease-out; }
+
+/* ---------------------------------------------------------- 8. theme */
+:root {
+  --accent: #0f766e;
+  --surface: #ffffff;
+  --surface-sunken: #eef4f4;
+  --line: #d8e3e4;
+  --radius-lg: 14px;
+}
+body { background: #f3f7f7; }
+
+/* dark sidebar */
+.rail { background: #102a32; border-color: #102a32; }
+.rail, .rail-copy, .rail-copy small, .rail-hint, .rail .navlink { color: #c5dadd; }
+.rail .navlink { border-radius: 10px; }
+.rail .navlink:hover { background: rgba(255, 255, 255, 0.08); color: #fff; }
+.rail .navlink.is-active,
+.rail .navlink.active,
+.rail .navlink[aria-current="page"] { background: #0f766e; color: #fff; }
+.rail .model-note { background: rgba(255, 255, 255, 0.06); border-color: rgba(255, 255, 255, 0.12); color: #c5dadd; }
+.rail .model-note * { color: inherit; }
+
+/* cards and tables */
+.stat-row > * { border-radius: var(--radius-lg); }
+.stat-row > *::before { background: var(--accent); }
+.stat-row > .stat-alert::before { background: var(--danger); }
+.panel-head { border-bottom: 1px solid var(--line); margin-bottom: 8px; }
+.grid-table thead th { background: var(--surface-sunken); position: sticky; top: 0; }
+.grid-table tbody tr:nth-child(even) { background: #f8fbfb; }
+.grid-table tbody tr:hover { background: #e6f2f1; }
+
+/* student form */
+.drawer-head { background: #102a32; color: #fff; }
+.drawer-head .drawer-sub, .drawer-head .icon-btn { color: #c5dadd; }
+.drawer-body { background: #f3f7f7; }
+.drawer-body .field-group {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: 14px 16px 16px;
+  margin-bottom: 14px;
+}
+.drawer-body .group-title { color: var(--accent); margin-bottom: 10px; }
+.drawer-body input:focus, .drawer-body select:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.18);
+}
