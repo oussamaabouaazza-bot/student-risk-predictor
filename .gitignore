@@ -20,5 +20,24 @@ Thumbs.db
 # ---- Node tooling (not used by this project) ----
 node_modules/
 
+ feature/backend
+# Streamlit
+.streamlit/secrets.toml
+
+# ---------------------------------------------------------------------------
+# Project additions (backend)
+# ---------------------------------------------------------------------------
+# Local SQLite databases created when the API runs or the tests execute
+*.db
+*.sqlite3
+
+# The shared VS Code configuration is intentional; ignore the rest of the folder
+.vscode/*
+!.vscode/settings.json
+!.vscode/launch.json
+!.vscode/tasks.json
+!.vscode/extensions.json
+=======
 # The trained model is a build input for the ML image, so ml/model/model.joblib
 # and ml/model/metrics.json must stay tracked. Do not add a rule that ignores them.
+ main
