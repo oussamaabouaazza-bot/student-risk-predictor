@@ -143,6 +143,27 @@ def quick_predict(features: Features):
     return call_ml(features.model_dump())
 
 
+@app.get("/students/{sid}/predictions", response_model=list[PredictionOut])
+def student_history(
+    sid: int,
+    limit: int = Query(default=20, ge=1, le=100, description="How many rows to return"),
+    db: Session = Depends(get_db),
+):
+    """Prediction history of one student, newest first.
+
+    Useful for the "follow-up" workflow: a teacher can see whether the risk of a
+    student went down after extra help. The student is loaded first so an
+    unknown id still returns 404 instead of an empty list.
+    """
+    student = get_student_or_404(db, sid)
+    return db.scalars(
+        select(Prediction)
+        .where(Prediction.student_id == student.id)
+        .order_by(Prediction.id.desc())
+        .limit(limit)
+    ).all()
+
+
 @app.get("/predictions", response_model=list[PredictionOut])
 def list_predictions(db: Session = Depends(get_db)):
     return db.scalars(select(Prediction).order_by(Prediction.id.desc())).all()
