@@ -435,7 +435,7 @@ svg { display: block; }
   white-space: nowrap;
 }
 .grid-table tbody td {
-  padding: 11px 16px;
+  padding: 13px 16px;
   border-bottom: 1px solid var(--line);
   vertical-align: middle;
 }
@@ -630,9 +630,9 @@ svg { display: block; }
 
 /* metrics table */
 #metricsTable thead th { padding: 8px 14px; }
-#metricsTable thead th:first-child { padding-left: 18px; }
+#metricsTable thead th:first-child { padding-left: 18px; width: 148px; }
 #metricsTable tbody td { padding: 9px 14px; }
-#metricsTable tbody td:first-child { padding-left: 18px; font-weight: 550; }
+#metricsTable tbody td:first-child { padding-left: 18px; font-weight: 550; width: 148px; }
 #metricsTable tbody tr.is-best { background: var(--accent-wash); }
 #metricsTable tbody tr.is-best td { border-bottom-color: var(--accent-wash-2); }
 #metricsTable tbody tr.is-best td:first-child { color: var(--accent-deep); font-weight: 650; }

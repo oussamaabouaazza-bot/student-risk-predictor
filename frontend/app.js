@@ -67,6 +67,27 @@ const RISK_LEVELS = ["High", "Medium", "Low"];
 const RISK_COLOR = { High: "#b42318", Medium: "#b54708", Low: "#027a48" };
 const RISK_PILL = { High: "pill-high", Medium: "pill-med", Low: "pill-low" };
 
+/* Initials keep a stable colour per student so the table stays readable. */
+const AVATAR_TONES = [
+  { bg: "#dbe6ff", fg: "#1d4ed8" },
+  { bg: "#ecfdf3", fg: "#027a48" },
+  { bg: "#f3e8ff", fg: "#7e22ce" },
+  { bg: "#fdf2f8", fg: "#be185d" },
+  { bg: "#fff7ed", fg: "#c2410c" },
+];
+
+function avatarTone(name) {
+  const text = String(name || "");
+  let hash = 0;
+  for (let i = 0; i < text.length; i += 1) hash = (hash * 31 + text.charCodeAt(i)) % 9973;
+  return AVATAR_TONES[hash % AVATAR_TONES.length];
+}
+
+function avatarMarkup(name) {
+  const tone = avatarTone(name);
+  return `<span class="who-avatar" aria-hidden="true" style="background:${tone.bg};color:${tone.fg}">${esc(initials(name))}</span>`;
+}
+
 const ICONS = {
   ok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>',
   err: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9v4"/><path d="M12 16h.01"/><circle cx="12" cy="12" r="9"/></svg>',
@@ -377,7 +398,7 @@ function studentRow(student) {
   return `<tr data-id="${student.id}">
     <td>
       <div class="who">
-        <span class="who-avatar" aria-hidden="true">${esc(initials(student.name))}</span>
+        ${avatarMarkup(student.name)}
         <div class="who-copy">
           <span class="who-name">${esc(student.name)}</span>
           <span class="who-no">No. ${esc(student.student_no)}</span>
@@ -694,7 +715,7 @@ function renderHistory() {
   const body = byId("historyBody");
 
   byId("historyCount").textContent = rows.length
-    ? `${fmtInt(rows.length)} prediction${rows.length === 1 ? "" : "s"} stored`
+    ? `${fmtInt(rows.length)} prediction${rows.length === 1 ? "" : "s"} · newest first`
     : "No predictions yet";
 
   if (!rows.length) {
@@ -709,22 +730,21 @@ function renderHistory() {
     const when = parseDate(row.created_at);
     const percent = Number(row.probability ?? 0) * 100;
     const risk = row.risk || "—";
-    const tone = row.passed ? "is-low" : "is-high";
 
     return `<tr>
       <td>
         <div class="who-copy">
-          <span class="who-name">${when ? esc(when.toLocaleDateString("en-GB",
-            { day: "2-digit", month: "short", year: "numeric" })) : "—"}</span>
-          <span class="who-no">${when ? esc(when.toLocaleTimeString("en-GB",
+          <span class="who-name">${when ? esc(when.toLocaleDateString("en-US",
+            { month: "short", day: "numeric", year: "numeric" })) : "—"}</span>
+          <span class="who-no">${when ? esc(when.toLocaleTimeString("en-US",
             { hour: "2-digit", minute: "2-digit" })) : "Unknown time"}</span>
         </div>
       </td>
-      <td>${esc(row.student_name)}</td>
+      <td><div class="who">${avatarMarkup(row.student_name)}<span class="who-name">${esc(row.student_name)}</span></div></td>
       <td><span class="pill ${row.passed ? "pill-low" : "pill-high"}">${row.passed ? "Pass" : "Fail"}</span></td>
       <td>
         <div class="meter">
-          <span class="meter-track"><span class="meter-fill ${tone}" style="width:${percent.toFixed(1)}%"></span></span>
+          <span class="meter-track"><span class="meter-fill" style="width:${percent.toFixed(1)}%"></span></span>
           <span class="meter-value">${percent.toFixed(1)}%</span>
         </div>
       </td>
@@ -738,6 +758,8 @@ function renderHistory() {
 function init() {
   buildForm("featureFields", "s");
   buildForm("quickFields", "q");
+  fillFeatures("s", null);
+  fillFeatures("q", null);
 
   document.querySelectorAll("[data-view]").forEach((link) => {
     link.addEventListener("click", () => showView(link.dataset.view));
