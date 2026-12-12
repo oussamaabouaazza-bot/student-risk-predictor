@@ -1,29 +1,78 @@
 # Student Risk Predictor
 
-A small web application that predicts whether a student is at risk of failing, so that
-teachers and advisors can step in before the final exam. The model is a binary classifier
-trained on the UCI *Student Performance* dataset (mathematics course, 395 rows): a student is
-"at risk" when the final grade `G3` is below 10, and safe otherwise. Twenty features
-(background, study habits, family and support) feed the model.
+A web application that predicts whether a student is at risk of failing a course, so teachers
+and advisors can help early. Built for *Professional Training (Intermediate Level)* — Yunnan
+University, Software School.
 
-This repository currently contains the **frontend**. The backend, the ML service and the
-Docker deployment are owned by other team members and are added on their own branches.
+**Target users:** teachers and academic advisors.
+**ML task:** binary classification — pass (final grade ≥ 10) vs. fail, trained on the UCI
+*Student Performance* dataset (math course, 395 students).
+
+## Architecture
+
+```text
+Browser → Frontend (Nginx + HTML/JS/CSS + Chart.js, :8080)
+              │  /api/*
+              ▼
+          Backend (FastAPI, :8000) ──► PostgreSQL (db)
+              │
+              ▼
+          ML service (FastAPI + scikit-learn, :8001)
+```
+
+| Service | Technology | Port |
+|---|---|---|
+| frontend | Nginx, HTML5, JavaScript, Chart.js | 8080 |
+| backend | Python, FastAPI, SQLAlchemy | 8000 |
+| db | PostgreSQL 16 | internal |
+| ml-service | Python, FastAPI, scikit-learn | internal |
+
+## Requirements
+
+- Docker Desktop (with Docker Compose v2)
+- Git
+
+## Installation and run
+
+```bash
+git clone <REPO_URL>
+cd student-risk-predictor
+docker compose up --build
+```
+
+Then open:
+
+- Application: http://localhost:8080
+- API documentation (Swagger): http://localhost:8000/docs
+
+Stop with `Ctrl+C`, then `docker compose down` (add `-v` to also delete the database volume).
+
+## Configuration
+
+Defaults work without any setup. To change the database credentials, copy `.env.example` to
+`.env` and edit it.
 
 ## What is in this repository
 
 ```text
 README.md
 .gitignore
+.env.example
+docker-compose.yml
 frontend/
-  index.html      page shell, navigation, the four views, the student panel, the dialog
-  styles.css      design tokens and every component style
-  app.js          API layer, router, rendering and form logic (plain ES2020, no build step)
-  chart.umd.js    Chart.js 4.4.4 (MIT), vendored so the app works without a CDN
-  TESTING.md      manual test checklist
+  Dockerfile        image definition (nginx:alpine)
+  nginx.conf        static hosting + /api reverse proxy
+  index.html        page shell, navigation, the four views, student panel, dialog
+  styles.css        design tokens and every component style
+  app.js            API layer, router, rendering and form logic (plain ES2020, no build step)
+  chart.umd.js      Chart.js 4.4.4 (MIT), vendored so the app works without a CDN
+  TESTING.md        manual test checklist for the frontend
+backend/            FastAPI application, tests and its Dockerfile (PR #1)
+ml/                 training script, model, metrics and its Dockerfile (PR #3)
 ```
 
-There is no build step, no npm dependency and no CDN request: the page is three text files
-plus the Chart.js bundle.
+The backend and ML service live on their own branches and arrive through their open pull
+requests; the Docker setup is already merged on `main`.
 
 ## Frontend
 
@@ -35,9 +84,10 @@ plus the Chart.js bundle.
 > 4.4.4 (MIT) is vendored as `chart.umd.js`.
 
 The design (palette, spacing, layout, component shapes) deliberately follows the first
-version; the HTML structure, class names, CSS organisation and JavaScript are new.
+version; the HTML structure, class names, CSS organisation and JavaScript are new. There is no
+build step, no npm dependency and no CDN request.
 
-## Pages
+### Pages
 
 | Page | What it does |
 |---|---|
@@ -46,71 +96,71 @@ version; the HTML structure, class names, CSS organisation and JavaScript are ne
 | Quick predict | The 20-feature "what-if" form and a result card (nothing is saved) |
 | History | Every stored prediction with its Pass/Fail result and probability |
 
-## API contract used by the frontend
+### Frontend behaviour
 
 All requests go to `/api`, which the reverse proxy strips before forwarding to the backend.
-
-| Method | Endpoint | Purpose |
-|---|---|---|
-| `POST` | `/students` | create a student (`name`, `student_no`, `features`) |
-| `GET` | `/students` | list students (each with `last_risk`) |
-| `GET`/`PUT`/`DELETE` | `/students/{id}` | read, update, delete |
-| `POST` | `/students/{id}/predict` | predict for a stored student |
-| `POST` | `/predict` | what-if prediction, not stored |
-| `GET` | `/predictions` | prediction history |
-| `GET` | `/stats` | `total_students`, `total_predictions`, `risk_counts` |
-| `GET` | `/ml/metrics` | model comparison metrics |
-
 The UI handles `201`, `204`, `404`, `409` (duplicate student number), `422` (validation) and
-`502` (ML service down). Errors that are not JSON — for example the proxy's HTML 502 page —
-are replaced with the single message "Cannot reach the server. Please try again."; raw HTML is
+`502` (ML service down). Errors that are not JSON — for example the proxy's HTML 502 page — are
+replaced with the single message "Cannot reach the server. Please try again."; raw HTML is
 never shown. Every string that comes from the API is escaped before it reaches the DOM.
 
-## Run the whole system with Docker
+The frontend image copies exactly four files from `frontend/`: `index.html`, `app.js`,
+`styles.css`, `chart.umd.js`. `TESTING.md` is documentation and is not part of the image.
 
-The Compose file, the Dockerfiles and the Nginx configuration are owned by the Docker
-teammate. Once they are on this branch, from the repository root:
-
-```bash
-docker compose up --build
-```
-
-- Application: <http://localhost:8080>
-- API documentation: <http://localhost:8000/docs>
-
-The frontend image copies exactly these four files from `frontend/`:
-`index.html`, `app.js`, `styles.css`, `chart.umd.js`.
-
-## Run only the frontend
-
-The page needs a server (opening `index.html` from disk will not work, because `fetch("/api")`
-has no origin) and a backend that answers `/api`:
+## Retraining the model (optional)
 
 ```bash
-cd frontend
-python -m http.server 8090
+cd ml
+pip install -r requirements.txt
+# put student-mat.csv in ml/data/ (UCI Student Performance dataset)
+python train.py          # writes ml/model/model.joblib and metrics.json
 ```
 
-Then open <http://localhost:8090>. Without a backend the pages load but every request shows the
-"Cannot reach the server" message — that is the intended failure behaviour.
+Rebuild afterwards: `docker compose up --build`.
 
-## Tests
+## Running the tests
 
-The manual checklist is in [frontend/TESTING.md](frontend/TESTING.md). It covers the four
-pages, create/edit/delete, validation, the duplicate error, predicting, the backend-down
+Backend:
+
+```bash
+cd backend
+pip install -r requirements.txt
+python -m pytest -v
+```
+
+Frontend: the manual checklist is in [frontend/TESTING.md](frontend/TESTING.md). It covers the
+four pages, create/edit/delete, validation, the duplicate error, predicting, the backend-down
 message, the XSS case and the narrow-window layout.
 
-## Team
+## API summary
 
-| Member | Role | Part |
+| Method | Endpoint | Description |
 |---|---|---|
-| Abdulrahman (`@Abudy512`) | Frontend | `frontend/` |
-| `@oussamaabouaazza-bot` | Docker and integration | Compose, Dockerfiles, Nginx |
-| — | Backend and database | API, models, tests |
-| — | Machine learning | training, model, inference service |
+| GET/POST | `/students` | List / create students |
+| GET/PUT/DELETE | `/students/{id}` | Read / update / delete a student |
+| POST | `/students/{id}/predict` | Predict for a student and save to history |
+| POST | `/predict` | What-if prediction (not saved) |
+| GET | `/predictions` | Prediction history |
+| GET | `/stats` | Dashboard statistics |
+| GET | `/ml/metrics` | Model evaluation metrics |
+
+## Team and contributions
+
+| Member | GitHub | Role | Main work |
+|---|---|---|---|
+| Abdulrahman | @Abudy512 | Frontend | `frontend/*` |
+| — | @oussamaabouaazza-bot | DevOps and Integration | `docker-compose.yml`, Dockerfiles, `nginx.conf`, CI |
+| NAME 2 | @user2 | Backend Developer | `backend/app/*`, `backend/tests/*` |
+| NAME 3 | @user3 | Machine Learning Developer | `ml/train.py`, `ml/app.py`, dataset, notebook |
 
 ## AI assistance
 
-An AI assistant (Claude and a coding agent) helped plan the work, write the CSS and the
-JavaScript, and run the browser tests. The owner reviewed every file, ran the checks listed in
-`TESTING.md`, and can explain how each part works. The report text was written by the owner.
+AI tools were used for learning, debugging and code suggestions. All code was reviewed, tested
+and understood by the team members. The frontend disclosure above records exactly how the
+frontend was produced. Details are in each individual report.
+
+## References
+
+- P. Cortez and A. Silva, "Using Data Mining to Predict Secondary School Student Performance,"
+  2008. Dataset: UCI Machine Learning Repository, *Student Performance*.
+- FastAPI, SQLAlchemy, scikit-learn, Docker and Chart.js official documentation.

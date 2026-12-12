@@ -1,6 +1,7 @@
 # ---- Python (backend and ML service, owned by other members) ----
 __pycache__/
 *.py[cod]
+*.pyc
 .pytest_cache/
 .venv/
 venv/
