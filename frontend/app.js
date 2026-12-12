@@ -162,7 +162,9 @@ async function api(path, options = {}) {
   }
 
   if (!response.ok) {
-    throw new ApiError(describeError(response.status, data), response.status);
+    const error = new ApiError(describeError(response.status, data), response.status);
+    error.data = data;
+    throw error;
   }
   return data;
 }
@@ -350,9 +352,330 @@ async function loadStudents() {
   }
 }
 
+function visibleStudents() {
+  const term = (byId("searchInput").value || "").trim().toLowerCase();
+  const risk = byId("riskFilter").value;
+
+  return state.students.filter((student) => {
+    if (risk === "none" && student.last_risk) return false;
+    if (risk && risk !== "none" && student.last_risk !== risk) return false;
+    if (!term) return true;
+    const haystack = [student.name, student.student_no, student.last_risk || ""]
+      .join(" ")
+      .toLowerCase();
+    return haystack.includes(term);
+  });
+}
+
+function studentRow(student) {
+  const risk = student.last_risk;
+  const pill = risk
+    ? `<span class="pill ${RISK_PILL[risk] || "pill-none"}">${esc(risk)}</span>`
+    : '<span class="pill pill-none">Not predicted</span>';
+  const label = esc(student.name);
+
+  return `<tr data-id="${student.id}">
+    <td>
+      <div class="who">
+        <span class="who-avatar" aria-hidden="true">${esc(initials(student.name))}</span>
+        <div class="who-copy">
+          <span class="who-name">${esc(student.name)}</span>
+          <span class="who-no">No. ${esc(student.student_no)}</span>
+        </div>
+      </div>
+    </td>
+    <td>${pill}</td>
+    <td class="cell-right">
+      <div class="row-actions">
+        <button class="icon-btn" type="button" data-action="predict"
+                title="Run prediction" aria-label="Run prediction for ${label}">${ICONS.bolt}</button>
+        <button class="icon-btn" type="button" data-action="edit"
+                title="Edit student" aria-label="Edit ${label}">${ICONS.edit}</button>
+        <button class="icon-btn is-danger" type="button" data-action="delete"
+                title="Delete student" aria-label="Delete ${label}">${ICONS.trash}</button>
+      </div>
+    </td>
+  </tr>`;
+}
+
 function renderStudents() {
-  // Filled in by the students view commit.
-  byId("studentsCount").textContent = "Loading students…";
+  const rows = visibleStudents();
+  const total = state.students.length;
+  const high = state.students.filter((s) => s.last_risk === "High").length;
+  const pending = state.students.filter((s) => !s.last_risk).length;
+
+  byId("studentsCount").textContent =
+    `${fmtInt(total)} student${total === 1 ? "" : "s"} · ` +
+    `${fmtInt(high)} high risk · ${fmtInt(pending)} awaiting prediction`;
+
+  if (!rows.length) {
+    const copy = total === 0
+      ? ["No students yet", "Add the first student to start tracking academic risk."]
+      : ["No matching students", "Try a different search term or risk filter."];
+    byId("studentsBody").innerHTML = `<tr><td class="empty-cell" colspan="3">
+      <div class="empty"><span class="empty-icon">${ICONS.bolt}</span>
+      <strong>${esc(copy[0])}</strong><p>${esc(copy[1])}</p></div></td></tr>`;
+    return;
+  }
+
+  byId("studentsBody").innerHTML = rows.map(studentRow).join("");
+}
+
+/* ------------------------------------------------------------ student form */
+
+function fieldMarkup(field, prefix) {
+  const id = `${prefix}-${field.key}`;
+  const errorId = `err-${prefix}-${field.key}`;
+  const control = field.binary
+    ? `<select class="control" id="${id}" data-key="${field.key}">
+         <option value="1">Yes</option>
+         <option value="0">No</option>
+       </select>`
+    : `<input class="control" id="${id}" data-key="${field.key}" type="number"
+             inputmode="numeric" step="1" min="${field.min}" max="${field.max}"
+             value="${field.def}">`;
+
+  return `<label class="field">
+    <span class="field-label">${esc(field.label)}</span>
+    ${control}
+    <span class="field-error" id="${errorId}"></span>
+  </label>`;
+}
+
+function buildForm(containerId, prefix) {
+  byId(containerId).innerHTML = GROUPS.map((group) => `
+    <section class="field-group">
+      <h3 class="group-title">${esc(group.title)}</h3>
+      <div class="field-grid">
+        ${group.rows.map((field) => fieldMarkup(field, prefix)).join("")}
+      </div>
+    </section>`).join("");
+}
+
+function fillFeatures(prefix, features) {
+  ALL_FIELDS.forEach((field) => {
+    const control = byId(`${prefix}-${field.key}`);
+    if (!control) return;
+    const value = features && features[field.key] != null ? features[field.key] : field.def;
+    control.value = String(value);
+  });
+}
+
+function readFeatures(prefix) {
+  const values = {};
+  const errors = {};
+
+  ALL_FIELDS.forEach((field) => {
+    const control = byId(`${prefix}-${field.key}`);
+    if (!control) return;
+    const raw = String(control.value).trim();
+    const value = Number(raw);
+
+    if (raw === "" || !Number.isFinite(value)) {
+      errors[field.key] = "Required.";
+    } else if (field.binary) {
+      if (value !== 0 && value !== 1) errors[field.key] = "Choose yes or no.";
+    } else if (value < field.min || value > field.max) {
+      errors[field.key] = `Use ${field.min}–${field.max}.`;
+    }
+    values[field.key] = value;
+  });
+
+  return { values, errors };
+}
+
+function setFieldError(prefix, key, message) {
+  const control = byId(`${prefix}-${key}`);
+  const slot = byId(`err-${prefix}-${key}`);
+  if (control) control.classList.toggle("is-invalid", Boolean(message));
+  if (slot) slot.textContent = message || "";
+}
+
+function clearFieldErrors(prefix) {
+  ALL_FIELDS.forEach((field) => setFieldError(prefix, field.key, ""));
+}
+
+function showFeatureErrors(prefix, errors) {
+  clearFieldErrors(prefix);
+  Object.keys(errors).forEach((key) => setFieldError(prefix, key, errors[key]));
+  const firstKey = Object.keys(errors)[0];
+  if (firstKey) {
+    const control = byId(`${prefix}-${firstKey}`);
+    if (control) control.focus();
+  }
+}
+
+function openDrawer(student) {
+  state.editing = student || null;
+  byId("drawerTitle").textContent = student ? "Edit student" : "Add student";
+  byId("drawerSubmit").textContent = student ? "Save changes" : "Save student";
+  byId("fName").value = student ? student.name : "";
+  byId("fNo").value = student ? student.student_no : "";
+  byId("fName").classList.remove("is-invalid");
+  byId("fNo").classList.remove("is-invalid");
+  fillFeatures("s", student ? student.features : null);
+  clearFieldErrors("s");
+
+  byId("scrim").hidden = false;
+  byId("studentDrawer").hidden = false;
+  document.body.classList.add("is-locked");
+  byId("fName").focus();
+}
+
+function closeDrawer() {
+  byId("studentDrawer").hidden = true;
+  byId("scrim").hidden = true;
+  document.body.classList.remove("is-locked");
+  state.editing = null;
+}
+
+async function saveStudent(event) {
+  event.preventDefault();
+
+  const name = byId("fName").value.trim();
+  const studentNo = byId("fNo").value.trim();
+  const { values, errors } = readFeatures("s");
+
+  byId("fName").classList.toggle("is-invalid", !name);
+  byId("fNo").classList.toggle("is-invalid", !studentNo);
+
+  if (!name || !studentNo) {
+    toast("Name and student number are required.", "err");
+    return;
+  }
+  if (Object.keys(errors).length) {
+    showFeatureErrors("s", errors);
+    toast("Please fix the highlighted fields.", "err");
+    return;
+  }
+
+  const payload = { name, student_no: studentNo, features: values };
+  const submit = byId("drawerSubmit");
+  submit.disabled = true;
+
+  try {
+    if (state.editing) {
+      await api(`/students/${state.editing.id}`, { method: "PUT", body: JSON.stringify(payload) });
+      toast("Student updated.");
+    } else {
+      await api("/students", { method: "POST", body: JSON.stringify(payload) });
+      toast("Student added.");
+    }
+    closeDrawer();
+    await refreshData();
+  } catch (error) {
+    if (error.status === 422 && Array.isArray(error.data?.detail)) {
+      const mapped = {};
+      error.data.detail.forEach((item) => {
+        const key = String(item?.loc?.slice(-1)[0] ?? "");
+        if (FIELD_BY_KEY.has(key)) mapped[key] = "Invalid value.";
+      });
+      if (Object.keys(mapped).length) showFeatureErrors("s", mapped);
+    }
+    toast(error.message, "err");
+  } finally {
+    submit.disabled = false;
+  }
+}
+
+async function refreshData() {
+  await Promise.all([loadStudents(), loadDashboard()]);
+}
+
+/* -------------------------------------------------------------- delete flow */
+
+function askDelete(student) {
+  state.pendingDelete = student;
+  byId("confirmText").textContent =
+    `This removes ${student.name} and their prediction history. This cannot be undone.`;
+  byId("confirmModal").hidden = false;
+  byId("confirmOk").focus();
+}
+
+function closeConfirm() {
+  state.pendingDelete = null;
+  byId("confirmModal").hidden = true;
+}
+
+async function confirmDelete() {
+  const student = state.pendingDelete;
+  if (!student) return;
+
+  const button = byId("confirmOk");
+  button.disabled = true;
+  try {
+    await api(`/students/${student.id}`, { method: "DELETE" });
+    toast("Student deleted.");
+    closeConfirm();
+    await refreshData();
+  } catch (error) {
+    toast(error.message, "err");
+  } finally {
+    button.disabled = false;
+  }
+}
+
+/* ----------------------------------------------------------- predict a student */
+
+async function predictStudent(id) {
+  const student = state.students.find((item) => item.id === id);
+  try {
+    const result = await api(`/students/${id}/predict`, { method: "POST" });
+    toast(`${student ? student.name : "Student"}: ${result.risk} risk · ` +
+      `${fmtPct(result.probability)} chance of passing`, "ok");
+    await refreshData();
+  } catch (error) {
+    toast(error.message, "err");
+  }
+}
+
+/* --------------------------------------------------------------- quick predict */
+
+async function runQuickPredict(event) {
+  event.preventDefault();
+  const { values, errors } = readFeatures("q");
+
+  if (Object.keys(errors).length) {
+    showFeatureErrors("q", errors);
+    toast("Please fix the highlighted fields.", "err");
+    return;
+  }
+
+  const submit = event.target.querySelector('button[type="submit"]');
+  submit.disabled = true;
+  try {
+    const result = await api("/predict", { method: "POST", body: JSON.stringify(values) });
+    renderResult(result);
+  } catch (error) {
+    toast(error.message, "err");
+  } finally {
+    submit.disabled = false;
+  }
+}
+
+function renderResult(result) {
+  const probability = Number(result.probability_pass ?? 0);
+  const passed = Boolean(result.passed);
+  const risk = result.risk || "—";
+  const percent = (probability * 100).toFixed(1);
+
+  byId("quickResult").innerHTML = `
+    <div class="result-body ${passed ? "is-pass" : "is-fail"}">
+      <div class="verdict">
+        <span class="verdict-icon">${passed ? ICONS.ok : ICONS.err}</span>
+        <div>
+          <p class="verdict-title">${passed ? "Likely to pass" : "Likely to fail"}</p>
+          <p class="verdict-sub">${passed ? "On track — keep monitoring" : "Needs academic support"}</p>
+        </div>
+      </div>
+      <div class="ring" style="--pct:${percent}"><span>${percent}%</span></div>
+      <p class="result-line">${percent}% chance of passing</p>
+      <div class="result-meta">
+        <span>Risk level</span>
+        <span class="pill ${RISK_PILL[risk] || "pill-none"}">${esc(risk)}</span>
+      </div>
+      <p class="result-foot">What-if result — not saved to prediction history.</p>
+    </div>`;
 }
 
 /* ----------------------------------------------------------------- history */
@@ -360,20 +683,104 @@ function renderStudents() {
 async function loadHistory() {
   try {
     state.predictions = await api("/predictions");
+    renderHistory();
   } catch (error) {
     toast(error.message, "err");
   }
 }
 
+function renderHistory() {
+  const rows = state.predictions || [];
+  const body = byId("historyBody");
+
+  byId("historyCount").textContent = rows.length
+    ? `${fmtInt(rows.length)} prediction${rows.length === 1 ? "" : "s"} stored`
+    : "No predictions yet";
+
+  if (!rows.length) {
+    body.innerHTML = `<tr><td class="empty-cell" colspan="5">
+      <div class="empty"><span class="empty-icon">${ICONS.bolt}</span>
+      <strong>No predictions yet</strong>
+      <p>Run a prediction from the Students page to build the history.</p></div></td></tr>`;
+    return;
+  }
+
+  body.innerHTML = rows.map((row) => {
+    const when = parseDate(row.created_at);
+    const percent = Number(row.probability ?? 0) * 100;
+    const risk = row.risk || "—";
+    const tone = row.passed ? "is-low" : "is-high";
+
+    return `<tr>
+      <td>
+        <div class="who-copy">
+          <span class="who-name">${when ? esc(when.toLocaleDateString("en-GB",
+            { day: "2-digit", month: "short", year: "numeric" })) : "—"}</span>
+          <span class="who-no">${when ? esc(when.toLocaleTimeString("en-GB",
+            { hour: "2-digit", minute: "2-digit" })) : "Unknown time"}</span>
+        </div>
+      </td>
+      <td>${esc(row.student_name)}</td>
+      <td><span class="pill ${row.passed ? "pill-low" : "pill-high"}">${row.passed ? "Pass" : "Fail"}</span></td>
+      <td>
+        <div class="meter">
+          <span class="meter-track"><span class="meter-fill ${tone}" style="width:${percent.toFixed(1)}%"></span></span>
+          <span class="meter-value">${percent.toFixed(1)}%</span>
+        </div>
+      </td>
+      <td><span class="pill ${RISK_PILL[risk] || "pill-none"}">${esc(risk)}</span></td>
+    </tr>`;
+  }).join("");
+}
+
 /* -------------------------------------------------------------------- init */
 
 function init() {
+  buildForm("featureFields", "s");
+  buildForm("quickFields", "q");
+
   document.querySelectorAll("[data-view]").forEach((link) => {
     link.addEventListener("click", () => showView(link.dataset.view));
   });
 
-  byId("btnAdd").addEventListener("click", () => {
-    /* wired with the students view */
+  byId("btnAdd").addEventListener("click", () => openDrawer(null));
+  byId("drawerClose").addEventListener("click", closeDrawer);
+  byId("drawerCancel").addEventListener("click", closeDrawer);
+  byId("scrim").addEventListener("click", closeDrawer);
+  byId("studentForm").addEventListener("submit", saveStudent);
+
+  byId("searchInput").addEventListener("input", renderStudents);
+  byId("riskFilter").addEventListener("change", renderStudents);
+
+  byId("studentsBody").addEventListener("click", (event) => {
+    const button = event.target.closest("button[data-action]");
+    if (!button) return;
+    const row = button.closest("tr[data-id]");
+    if (!row) return;
+    const student = state.students.find((item) => item.id === Number(row.dataset.id));
+    if (!student) return;
+
+    if (button.dataset.action === "predict") predictStudent(student.id);
+    if (button.dataset.action === "edit") openDrawer(student);
+    if (button.dataset.action === "delete") askDelete(student);
+  });
+
+  byId("quickForm").addEventListener("submit", runQuickPredict);
+  byId("quickReset").addEventListener("click", () => {
+    fillFeatures("q", null);
+    clearFieldErrors("q");
+  });
+
+  byId("confirmCancel").addEventListener("click", closeConfirm);
+  byId("confirmOk").addEventListener("click", confirmDelete);
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    if (!byId("confirmModal").hidden) {
+      closeConfirm();
+      return;
+    }
+    if (!byId("studentDrawer").hidden) closeDrawer();
   });
 
   showView("dashboard");
