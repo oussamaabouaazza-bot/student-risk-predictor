@@ -1,11 +1,12 @@
 import os
 import time
 from contextlib import asynccontextmanager
+from typing import Optional
 
 import requests
-from fastapi import Depends, FastAPI, HTTPException, Response
+from fastapi import Depends, FastAPI, HTTPException, Query, Response
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy import select
+from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.orm import Session
 
@@ -72,8 +73,28 @@ def create_student(body: StudentCreate, db: Session = Depends(get_db)):
 
 
 @app.get("/students", response_model=list[StudentOut])
-def list_students(db: Session = Depends(get_db)):
-    return db.scalars(select(Student).order_by(Student.id)).all()
+def list_students(
+    response: Response,
+    search: Optional[str] = Query(default=None, description="Filter by name or student number"),
+    skip: int = Query(default=0, ge=0, description="Rows to skip (pagination)"),
+    limit: int = Query(default=50, ge=1, le=200, description="Maximum rows to return"),
+    db: Session = Depends(get_db),
+):
+    """List students, optionally filtered by a text search and paginated.
+
+    The total number of matching rows is returned in the ``X-Total-Count``
+    header so the frontend can show "page 2 of 5" without a second endpoint.
+    """
+    stmt = select(Student)
+    if search:
+        pattern = f"%{search.strip()}%"
+        stmt = stmt.where(or_(Student.name.ilike(pattern), Student.student_no.ilike(pattern)))
+
+    total = db.scalar(select(func.count()).select_from(stmt.subquery())) or 0
+    rows = db.scalars(stmt.order_by(Student.id).offset(skip).limit(limit)).all()
+
+    response.headers["X-Total-Count"] = str(total)
+    return rows
 
 
 @app.get("/students/{sid}", response_model=StudentOut)
