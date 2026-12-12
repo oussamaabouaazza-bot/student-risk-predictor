@@ -1,0 +1,56 @@
+import os
+
+os.environ["DATABASE_URL"] = "sqlite:///./test_api.db"
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app import main
+from app.database import Base, engine
+
+FEATURES = {"age": 17, "Medu": 2, "Fedu": 2, "traveltime": 1, "studytime": 2, "failures": 0,
+            "famrel": 4, "freetime": 3, "goout": 3, "Dalc": 1, "Walc": 1, "health": 3,
+            "absences": 4, "G1": 10, "G2": 11, "schoolsup": 0, "famsup": 1, "paid": 0,
+            "higher": 1, "internet": 1}
+STUDENT = {"name": "Ali", "student_no": "2024001", "features": FEATURES}
+
+
+@pytest.fixture()
+def client(monkeypatch):
+    Base.metadata.drop_all(engine)
+    monkeypatch.setattr(main, "call_ml",
+                        lambda f: {"passed": True, "probability_pass": 0.9, "risk": "Low"})
+    with TestClient(main.app) as c:
+        yield c
+
+
+def test_create_and_list(client):
+    r = client.post("/students", json=STUDENT)
+    assert r.status_code == 201
+    assert len(client.get("/students").json()) == 1
+
+
+def test_validation_error(client):
+    bad = {**STUDENT, "features": {**FEATURES, "age": 5}}
+    assert client.post("/students", json=bad).status_code == 422
+
+
+def test_duplicate_student_no(client):
+    client.post("/students", json=STUDENT)
+    assert client.post("/students", json=STUDENT).status_code == 409
+
+
+def test_predict_is_saved_in_history(client):
+    sid = client.post("/students", json=STUDENT).json()["id"]
+    r = client.post(f"/students/{sid}/predict")
+    assert r.status_code == 200 and r.json()["risk"] == "Low"
+    assert len(client.get("/predictions").json()) == 1
+    assert client.get("/stats").json()["risk_counts"]["Low"] == 1
+
+
+def test_update_and_delete(client):
+    sid = client.post("/students", json=STUDENT).json()["id"]
+    r = client.put(f"/students/{sid}", json={**STUDENT, "name": "Omar"})
+    assert r.json()["name"] == "Omar"
+    assert client.delete(f"/students/{sid}").status_code == 204
+    assert client.get(f"/students/{sid}").status_code == 404
