@@ -3,6 +3,7 @@ import os
 os.environ["DATABASE_URL"] = "sqlite:///./test_api.db"
 
 import pytest
+import requests
 from fastapi.testclient import TestClient
 
 from app import main
@@ -54,3 +55,56 @@ def test_update_and_delete(client):
     assert r.json()["name"] == "Omar"
     assert client.delete(f"/students/{sid}").status_code == 204
     assert client.get(f"/students/{sid}").status_code == 404
+
+
+# ---------- my own extra tests (Member 2) ----------
+def test_search_filters_by_name_and_number(client):
+    client.post("/students", json=STUDENT)
+    client.post("/students", json={**STUDENT, "name": "Sara", "student_no": "2024002"})
+
+    by_name = client.get("/students", params={"search": "sar"}).json()
+    assert len(by_name) == 1 and by_name[0]["name"] == "Sara"
+
+    by_number = client.get("/students", params={"search": "2024001"}).json()
+    assert len(by_number) == 1 and by_number[0]["student_no"] == "2024001"
+
+    nothing = client.get("/students", params={"search": "zzz"}).json()
+    assert nothing == []
+
+
+def test_pagination_and_total_header(client):
+    for i in range(5):
+        client.post("/students", json={**STUDENT, "name": f"Student {i}",
+                                       "student_no": f"20250{i:02d}"})
+
+    page1 = client.get("/students", params={"skip": 0, "limit": 2})
+    page2 = client.get("/students", params={"skip": 2, "limit": 2})
+    assert len(page1.json()) == 2 and len(page2.json()) == 2
+    assert page1.json()[0]["id"] != page2.json()[0]["id"]
+    assert page1.headers["X-Total-Count"] == "5"
+
+
+def test_pagination_rejects_bad_limit(client):
+    assert client.get("/students", params={"limit": 0}).status_code == 422
+    assert client.get("/students", params={"skip": -1}).status_code == 422
+
+
+def test_predict_unknown_student_returns_404(client):
+    assert client.post("/students/9999/predict").status_code == 404
+
+
+def test_ml_service_down_returns_502(client, monkeypatch):
+    sid = client.post("/students", json=STUDENT).json()["id"]
+
+    def boom(features):
+        raise requests.RequestException("connection refused")
+
+    monkeypatch.setattr(requests, "post", boom)
+    r = client.post(f"/students/{sid}/predict")
+    assert r.status_code == 502
+    assert "ML service unavailable" in r.json()["detail"]
+
+
+def test_student_without_prediction_counts_as_not_predicted(client):
+    client.post("/students", json=STUDENT)
+    assert client.get("/stats").json()["risk_counts"]["Not predicted"] == 1
