@@ -1,0 +1,292 @@
+{
+  "A. All 20 features (served model)": {
+    "Logistic Regression": {
+      "accuracy": 0.8734,
+      "precision": 0.9574,
+      "recall": 0.8491,
+      "f1": 0.9,
+      "recall_fail": 0.9231,
+      "roc_auc": 0.9507,
+      "cv_f1_mean": 0.9326,
+      "cv_f1_std": 0.0204,
+      "confusion_matrix": [
+        [
+          24,
+          2
+        ],
+        [
+          8,
+          45
+        ]
+      ]
+    },
+    "Random Forest": {
+      "accuracy": 0.8734,
+      "precision": 0.9574,
+      "recall": 0.8491,
+      "f1": 0.9,
+      "recall_fail": 0.9231,
+      "roc_auc": 0.9459,
+      "cv_f1_mean": 0.9408,
+      "cv_f1_std": 0.0201,
+      "confusion_matrix": [
+        [
+          24,
+          2
+        ],
+        [
+          8,
+          45
+        ]
+      ]
+    },
+    "Gradient Boosting": {
+      "accuracy": 0.8987,
+      "precision": 0.9592,
+      "recall": 0.8868,
+      "f1": 0.9216,
+      "recall_fail": 0.9231,
+      "roc_auc": 0.926,
+      "cv_f1_mean": 0.9461,
+      "cv_f1_std": 0.0143,
+      "confusion_matrix": [
+        [
+          24,
+          2
+        ],
+        [
+          6,
+          47
+        ]
+      ]
+    }
+  },
+  "B. Without G2 (19 features)": {
+    "Logistic Regression": {
+      "accuracy": 0.7975,
+      "precision": 0.8627,
+      "recall": 0.8302,
+      "f1": 0.8462,
+      "recall_fail": 0.7308,
+      "roc_auc": 0.8911,
+      "cv_f1_mean": 0.8992,
+      "cv_f1_std": 0.0286,
+      "confusion_matrix": [
+        [
+          19,
+          7
+        ],
+        [
+          9,
+          44
+        ]
+      ]
+    },
+    "Random Forest": {
+      "accuracy": 0.7722,
+      "precision": 0.8302,
+      "recall": 0.8302,
+      "f1": 0.8302,
+      "recall_fail": 0.6538,
+      "roc_auc": 0.8708,
+      "cv_f1_mean": 0.8798,
+      "cv_f1_std": 0.0289,
+      "confusion_matrix": [
+        [
+          17,
+          9
+        ],
+        [
+          9,
+          44
+        ]
+      ]
+    },
+    "Gradient Boosting": {
+      "accuracy": 0.7722,
+      "precision": 0.8571,
+      "recall": 0.7925,
+      "f1": 0.8235,
+      "recall_fail": 0.7308,
+      "roc_auc": 0.8795,
+      "cv_f1_mean": 0.881,
+      "cv_f1_std": 0.0302,
+      "confusion_matrix": [
+        [
+          19,
+          7
+        ],
+        [
+          11,
+          42
+        ]
+      ]
+    }
+  },
+  "C. Without G1 and G2 (18 features, early warning)": {
+    "Logistic Regression": {
+      "accuracy": 0.6582,
+      "precision": 0.697,
+      "recall": 0.8679,
+      "f1": 0.7731,
+      "recall_fail": 0.2308,
+      "roc_auc": 0.6321,
+      "cv_f1_mean": 0.7928,
+      "cv_f1_std": 0.0234,
+      "confusion_matrix": [
+        [
+          6,
+          20
+        ],
+        [
+          7,
+          46
+        ]
+      ]
+    },
+    "Random Forest": {
+      "accuracy": 0.6582,
+      "precision": 0.7097,
+      "recall": 0.8302,
+      "f1": 0.7652,
+      "recall_fail": 0.3077,
+      "roc_auc": 0.6259,
+      "cv_f1_mean": 0.805,
+      "cv_f1_std": 0.0218,
+      "confusion_matrix": [
+        [
+          8,
+          18
+        ],
+        [
+          9,
+          44
+        ]
+      ]
+    },
+    "Gradient Boosting": {
+      "accuracy": 0.6582,
+      "precision": 0.7167,
+      "recall": 0.8113,
+      "f1": 0.7611,
+      "recall_fail": 0.3462,
+      "roc_auc": 0.5972,
+      "cv_f1_mean": 0.8059,
+      "cv_f1_std": 0.0317,
+      "confusion_matrix": [
+        [
+          9,
+          17
+        ],
+        [
+          10,
+          43
+        ]
+      ]
+    }
+  },
+  "D. 20 features + engineered (G_avg, G_trend, alc_total)": {
+    "Logistic Regression": {
+      "accuracy": 0.8734,
+      "precision": 0.9574,
+      "recall": 0.8491,
+      "f1": 0.9,
+      "recall_fail": 0.9231,
+      "roc_auc": 0.9543,
+      "cv_f1_mean": 0.9367,
+      "cv_f1_std": 0.0164,
+      "confusion_matrix": [
+        [
+          24,
+          2
+        ],
+        [
+          8,
+          45
+        ]
+      ]
+    },
+    "Random Forest": {
+      "accuracy": 0.8734,
+      "precision": 0.9388,
+      "recall": 0.8679,
+      "f1": 0.902,
+      "recall_fail": 0.8846,
+      "roc_auc": 0.9517,
+      "cv_f1_mean": 0.9406,
+      "cv_f1_std": 0.0185,
+      "confusion_matrix": [
+        [
+          23,
+          3
+        ],
+        [
+          7,
+          46
+        ]
+      ]
+    },
+    "Gradient Boosting": {
+      "accuracy": 0.8734,
+      "precision": 0.9388,
+      "recall": 0.8679,
+      "f1": 0.902,
+      "recall_fail": 0.8846,
+      "roc_auc": 0.9398,
+      "cv_f1_mean": 0.9365,
+      "cv_f1_std": 0.0183,
+      "confusion_matrix": [
+        [
+          23,
+          3
+        ],
+        [
+          7,
+          46
+        ]
+      ]
+    }
+  },
+  "E. Without G1 and G2, class_weight=balanced": {
+    "Logistic Regression (balanced)": {
+      "accuracy": 0.6835,
+      "precision": 0.75,
+      "recall": 0.7925,
+      "f1": 0.7706,
+      "recall_fail": 0.4615,
+      "roc_auc": 0.643,
+      "cv_f1_mean": 0.7394,
+      "cv_f1_std": 0.0551,
+      "confusion_matrix": [
+        [
+          12,
+          14
+        ],
+        [
+          11,
+          42
+        ]
+      ]
+    },
+    "Random Forest (balanced)": {
+      "accuracy": 0.6709,
+      "precision": 0.7077,
+      "recall": 0.8679,
+      "f1": 0.7797,
+      "recall_fail": 0.2692,
+      "roc_auc": 0.643,
+      "cv_f1_mean": 0.8124,
+      "cv_f1_std": 0.0171,
+      "confusion_matrix": [
+        [
+          7,
+          19
+        ],
+        [
+          7,
+          46
+        ]
+      ]
+    }
+  }
+}
