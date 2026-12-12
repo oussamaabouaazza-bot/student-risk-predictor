@@ -27,7 +27,7 @@ class Prediction(Base):
     __tablename__ = "predictions"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    student_id: Mapped[int] = mapped_column(ForeignKey("students.id"))
+    student_id: Mapped[int] = mapped_column(ForeignKey("students.id"), index=True)
     passed: Mapped[bool] = mapped_column(Boolean)
     probability: Mapped[float] = mapped_column(Float)
     risk: Mapped[str] = mapped_column(String(20))
