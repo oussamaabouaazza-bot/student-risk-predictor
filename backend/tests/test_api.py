@@ -108,3 +108,20 @@ def test_ml_service_down_returns_502(client, monkeypatch):
 def test_student_without_prediction_counts_as_not_predicted(client):
     client.post("/students", json=STUDENT)
     assert client.get("/stats").json()["risk_counts"]["Not predicted"] == 1
+
+
+def test_student_history_is_newest_first_and_scoped(client):
+    sid = client.post("/students", json=STUDENT).json()["id"]
+    other = client.post("/students", json={**STUDENT, "name": "Sara",
+                                           "student_no": "2024009"}).json()["id"]
+    for _ in range(3):
+        client.post(f"/students/{sid}/predict")
+    client.post(f"/students/{other}/predict")
+
+    rows = client.get(f"/students/{sid}/predictions").json()
+    assert len(rows) == 3, "history must only contain this student's predictions"
+    assert all(r["student_id"] == sid for r in rows)
+    assert [r["id"] for r in rows] == sorted([r["id"] for r in rows], reverse=True)
+
+    assert len(client.get(f"/students/{sid}/predictions", params={"limit": 2}).json()) == 2
+    assert client.get("/students/9999/predictions").status_code == 404
