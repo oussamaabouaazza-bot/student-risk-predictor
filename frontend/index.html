@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Student Risk Predictor</title>
+  <meta name="description" content="Cohort dashboard and risk predictions for academic advisors.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231d4ed8'/%3E%3Cpath d='M8 21 16 11l8 10' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+  <script src="chart.umd.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+
+  <div class="app">
+    <!-- ============================ rail ============================ -->
+    <aside class="rail">
+      <div class="rail-brand">
+        <span class="rail-logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 17 9 7l4 6 3-4 5 8"/>
+          </svg>
+        </span>
+        <span class="rail-copy">
+          <strong>Risk Predictor</strong>
+          <small>Student success suite</small>
+        </span>
+      </div>
+
+      <nav class="rail-nav" aria-label="Primary">
+        <button class="navlink is-active" type="button" data-view="dashboard" aria-current="page">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8"/>
+            <rect x="3.5" y="13.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.8"/>
+          </svg>
+          <span>Dashboard</span>
+        </button>
+        <button class="navlink" type="button" data-view="students">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="9" cy="8" r="3.4"/><path d="M2.8 19.5v-1.2a4.6 4.6 0 0 1 4.6-4.6h3.2a4.6 4.6 0 0 1 4.6 4.6v1.2"/>
+            <path d="M17.2 5.2a3.4 3.4 0 0 1 0 6.4"/><path d="M18.4 19.5v-1.2a4.6 4.6 0 0 0-2.2-3.9"/>
+          </svg>
+          <span>Students</span>
+        </button>
+        <button class="navlink" type="button" data-view="predict">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M13.5 2.5 5 13.5h5.2L9.2 21.5 19 10h-5.4l-.1-7.5Z"/>
+          </svg>
+          <span>Quick predict</span>
+        </button>
+        <button class="navlink" type="button" data-view="history">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="8.6"/><path d="M12 7.4V12l3.1 1.9"/>
+          </svg>
+          <span>History</span>
+        </button>
+      </nav>
+
+      <div class="rail-foot">
+        <div class="model-note">
+          <span class="model-dot" aria-hidden="true"></span>
+          <div class="model-note-copy">
+            <span>Active model</span>
+            <strong id="railModel">Loading…</strong>
+          </div>
+        </div>
+        <p class="rail-hint">Predictions are advisory. Pair every risk flag with an academic advisor review.</p>
+      </div>
+    </aside>
+
+    <!-- ============================ stage ============================ -->
+    <div class="stage">
+      <header class="masthead">
+        <div class="masthead-copy">
+          <h1 id="viewTitle">Dashboard</h1>
+          <p id="viewSub">Cohort overview, risk mix and model performance</p>
+        </div>
+        <div class="masthead-side">
+          <span class="tag tag-model" id="modelTag">Model: —</span>
+          <span class="avatar" title="Signed in as QA analyst">QA</span>
+        </div>
+      </header>
+
+      <main id="content" class="portal">
+        <div id="toasts" class="toasts" aria-live="polite" aria-atomic="false"></div>
+
+        <!-- ---------------------------- dashboard ---------------------------- -->
+        <section id="view-dashboard" class="view">
+          <div class="stat-row">
+            <article class="panel stat">
+              <div class="stat-head">
+                <span class="stat-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="9" cy="8" r="3.2"/><path d="M3 19.4v-1a4.4 4.4 0 0 1 4.4-4.4h3.2a4.4 4.4 0 0 1 4.4 4.4v1"/>
+                  </svg>
+                </span>
+                <span class="stat-label">Total students</span>
+              </div>
+              <p class="stat-value" id="statStudents"><span class="placeholder"></span></p>
+              <p class="stat-note">Enrolled in the cohort</p>
+            </article>
+
+            <article class="panel stat">
+              <div class="stat-head">
+                <span class="stat-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 16.5 8 12l4 2.6L19 7"/><path d="M15 7h4v4"/>
+                  </svg>
+                </span>
+                <span class="stat-label">Predictions</span>
+              </div>
+              <p class="stat-value" id="statPredictions"><span class="placeholder"></span></p>
+              <p class="stat-note">Stored in prediction history</p>
+            </article>
+
+            <article class="panel stat stat-alert">
+              <div class="stat-head">
+                <span class="stat-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M10.6 4.4 3.2 16.8a1.9 1.9 0 0 0 1.6 2.9h14.4a1.9 1.9 0 0 0 1.6-2.9L13.4 4.4a1.9 1.9 0 0 0-2.8 0Z"/>
+                    <path d="M12 9.6v3.8"/><path d="M12 16.8h.01"/>
+                  </svg>
+                </span>
+                <span class="stat-label">High-risk students</span>
+              </div>
+              <p class="stat-value stat-value-high" id="statHigh"><span class="placeholder"></span></p>
+              <p class="stat-note">Flagged for advisor review</p>
+            </article>
+
+            <article class="panel stat">
+              <div class="stat-head">
+                <span class="stat-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M13.5 2.5 5 13.5h5.2L9.2 21.5 19 10h-5.4l-.1-7.5Z"/>
+                  </svg>
+                </span>
+                <span class="stat-label">Active model</span>
+              </div>
+              <p class="stat-value stat-value-sm" id="statModel">—</p>
+              <p class="stat-note" id="statModelNote">Waiting for metrics</p>
+            </article>
+          </div>
+
+          <div class="duo">
+            <section class="panel chart-panel">
+              <header class="panel-head">
+                <div>
+                  <h2>Risk distribution</h2>
+                  <p class="panel-sub">Latest prediction per student</p>
+                </div>
+                <span class="tag tag-ghost" id="chartNote">—</span>
+              </header>
+              <div class="chart-flex">
+                <div class="donut">
+                  <canvas id="riskCanvas" role="img" aria-label="Doughnut chart of students by risk level"></canvas>
+                  <div class="donut-centre">
+                    <strong id="donutTotal">0</strong>
+                    <span>students rated</span>
+                  </div>
+                </div>
+                <ul class="legend" id="riskLegend"></ul>
+              </div>
+            </section>
+
+            <section class="panel">
+              <header class="panel-head">
+                <div>
+                  <h2>Model comparison</h2>
+                  <p class="panel-sub">Hold-out metrics · higher is better</p>
+                </div>
+                <span class="tag tag-best" id="bestTag">—</span>
+              </header>
+              <div class="table-scroll" role="region" aria-label="Model metrics" tabindex="0">
+                <table class="grid-table" id="metricsTable"></table>
+              </div>
+              <p class="panel-foot">Scores are on a 0–1 scale · the selected model is highlighted</p>
+            </section>
+          </div>
+        </section>
+
+        <!-- ---------------------------- students ---------------------------- -->
+        <section id="view-students" class="view" hidden>
+          <div class="view-bar">
+            <p class="view-sub" id="studentsCount">Loading students…</p>
+            <button class="btn btn-primary" id="btnAdd" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                <path d="M12 5.5v13"/><path d="M5.5 12h13"/>
+              </svg>
+              Add student
+            </button>
+          </div>
+
+          <div class="panel toolbar">
+            <label class="search">
+              <span class="sr-only">Search students</span>
+              <span class="search-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                  <circle cx="10.8" cy="10.8" r="6.8"/><path d="m19.6 19.6-4-4"/>
+                </svg>
+              </span>
+              <input id="searchInput" type="search" placeholder="Search by name, number or risk">
+            </label>
+            <div class="select-wrap">
+              <label class="sr-only" for="riskFilter">Filter by risk</label>
+              <select id="riskFilter">
+                <option value="">All risk levels</option>
+                <option value="High">High risk</option>
+                <option value="Medium">Medium risk</option>
+                <option value="Low">Low risk</option>
+                <option value="none">Not predicted</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="table-scroll" role="region" aria-label="Student list" tabindex="0">
+              <table class="grid-table">
+                <colgroup><col><col style="width:170px"><col style="width:152px"></colgroup>
+                <thead>
+                  <tr>
+                    <th scope="col">Student</th>
+                    <th scope="col">Latest risk</th>
+                    <th scope="col" class="cell-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="studentsBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ---------------------------- quick predict ---------------------------- -->
+        <section id="view-predict" class="view" hidden>
+          <div class="predict-layout">
+            <form id="quickForm" class="panel predict-form" novalidate>
+              <div id="quickFields"></div>
+              <div class="form-actions">
+                <button class="btn btn-primary" type="submit">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M13.5 2.5 5 13.5h5.2L9.2 21.5 19 10h-5.4l-.1-7.5Z"/>
+                  </svg>
+                  Predict risk
+                </button>
+                <button class="btn btn-ghost" type="button" id="quickReset">Reset to defaults</button>
+              </div>
+            </form>
+
+            <aside class="panel result-card" id="quickResult" aria-live="polite">
+              <div class="result-empty">
+                <span class="empty-icon" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M13.5 2.5 5 13.5h5.2L9.2 21.5 19 10h-5.4l-.1-7.5Z"/>
+                  </svg>
+                </span>
+                <strong>No prediction yet</strong>
+                <p>Adjust the features and run a prediction to see the modelled pass probability.</p>
+              </div>
+            </aside>
+          </div>
+        </section>
+
+        <!-- ---------------------------- history ---------------------------- -->
+        <section id="view-history" class="view" hidden>
+          <div class="view-bar">
+            <p class="view-sub" id="historyCount">Loading history…</p>
+          </div>
+
+          <div class="panel">
+            <div class="table-scroll" role="region" aria-label="Prediction history" tabindex="0">
+              <table class="grid-table">
+                <colgroup><col style="width:172px"><col><col style="width:114px"><col style="width:160px"><col style="width:120px"></colgroup>
+                <thead>
+                  <tr>
+                    <th scope="col">Date</th>
+                    <th scope="col">Student</th>
+                    <th scope="col">Result</th>
+                    <th scope="col">P(pass)</th>
+                    <th scope="col">Risk</th>
+                  </tr>
+                </thead>
+                <tbody id="historyBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- ============================ student drawer ============================ -->
+  <div class="scrim" id="scrim" hidden></div>
+  <aside class="drawer" id="studentDrawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle" hidden>
+    <header class="drawer-head">
+      <div>
+        <h2 id="drawerTitle">Add student</h2>
+        <p class="drawer-sub">These 20 features feed the risk model directly.</p>
+      </div>
+      <button class="icon-btn" id="drawerClose" type="button" aria-label="Close form">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M6.5 6.5l11 11"/><path d="M17.5 6.5l-11 11"/>
+        </svg>
+      </button>
+    </header>
+
+    <form id="studentForm" novalidate>
+      <div class="drawer-body">
+        <section class="field-group">
+          <h3 class="group-title">Student details</h3>
+          <div class="field-row">
+            <label class="field">
+              <span class="field-label">Full name</span>
+              <input class="control" id="fName" maxlength="100" autocomplete="name" required>
+            </label>
+            <label class="field">
+              <span class="field-label">Student number</span>
+              <input class="control" id="fNo" maxlength="30" autocomplete="off" required>
+            </label>
+          </div>
+        </section>
+
+        <div id="featureFields"></div>
+
+        <p class="form-hint">
+          Binary fields start at the values most common in the training cohort — adjust them to the student’s real situation.
+        </p>
+      </div>
+
+      <footer class="drawer-foot">
+        <button class="btn btn-ghost" type="button" id="drawerCancel">Cancel</button>
+        <button class="btn btn-primary" type="submit" id="drawerSubmit">Save student</button>
+      </footer>
+    </form>
+  </aside>
+
+  <!-- ============================ confirm dialog ============================ -->
+  <div class="modal" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle" hidden>
+    <div class="modal-card">
+      <h2 id="confirmTitle">Delete student?</h2>
+      <p id="confirmText">This also removes the prediction history of this student.</p>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" type="button" id="confirmCancel">Cancel</button>
+        <button class="btn btn-danger" type="button" id="confirmOk">Delete</button>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
