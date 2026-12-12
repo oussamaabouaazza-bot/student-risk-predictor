@@ -221,3 +221,17 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# ---------------------------------------------------------------------------
+# Project additions (backend)
+# ---------------------------------------------------------------------------
+# Local SQLite databases created when the API runs or the tests execute
+*.db
+*.sqlite3
+
+# The shared VS Code configuration is intentional; ignore the rest of the folder
+.vscode/*
+!.vscode/settings.json
+!.vscode/launch.json
+!.vscode/tasks.json
+!.vscode/extensions.json
